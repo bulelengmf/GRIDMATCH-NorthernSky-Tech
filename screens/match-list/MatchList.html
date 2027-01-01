@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRIDMATCH — Match List (Offline Hub)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen flex flex-col bg-canvas overflow-x-hidden">
+
+    <!-- Subtle Geometric Futsal Court-Line & Tactical Grid Background (4% opacity) -->
+    <svg
+      class="pointer-events-none fixed inset-0 w-full h-full z-0 opacity-[0.04]"
+      xmlns="http://www.w3.org/2000/svg"
+      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 1280 800"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="tactical-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0F172A" stroke-width="1" />
+        </pattern>
+      </defs>
+      <rect width="1280" height="800" fill="url(#tactical-grid)" />
+      <!-- Futsal Court Outer Touchlines -->
+      <rect x="64" y="96" width="1152" height="640" rx="8" fill="none" stroke="#0F172A" stroke-width="3" />
+      <!-- Halfway Line & Center Circle -->
+      <line x1="640" y1="96" x2="640" y2="736" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="96" fill="none" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="6" fill="#0F172A" />
+      <!-- Left Penalty Area Arc -->
+      <path d="M 64 256 A 160 160 0 0 1 64 576" fill="none" stroke="#0F172A" stroke-width="3" />
+      <!-- Right Penalty Area Arc -->
+      <path d="M 1216 256 A 160 160 0 0 0 1216 576" fill="none" stroke="#0F172A" stroke-width="3" />
+    </svg>
+
+    <!-- Top HUD Header (#0F172A, compact ~68dp) -->
+    <header class="sticky top-0 z-20 bg-hud text-on-hud border-b-4 border-hud-border">
+      <div class="max-w-7xl mx-auto px-page-x min-h-[68px] py-2.5 flex items-center justify-between gap-gutter-lg">
+
+        <!-- Left: Brand Wordmark + Futsal Grid Icon + Tagline Pill -->
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <div class="w-9 h-9 rounded-sm bg-hud-surface border border-hud-border flex items-center justify-center" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <line x1="12" y1="4" x2="12" y2="20" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+            <span data-design-text-token="brand-title" class="font-title text-brand-title tracking-tight text-on-hud">GRIDMATCH</span>
+          </div>
+
+          <span class="inline-flex items-center rounded-full px-3 py-1 bg-hud-surface border border-hud-border text-on-hud-surface shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Short break, sharp calls.</span>
+          </span>
+        </div>
+
+        <!-- Center/Right: Offline Ready Pill + Primary CTA -->
+        <div class="flex items-center gap-gutter-lg shrink-0">
+          <div
+            class="inline-flex items-center gap-gutter-sm rounded-full px-3 py-1.5 bg-hud-surface border border-hud-border"
+            role="status"
+            aria-label="Offline Ready"
+          >
+            <!-- COMPONENT: badge-dot -->
+            <span
+              data-component-id="badge-dot"
+              data-component-type="badge"
+              data-component-variant="dot"
+              class="inline-block w-2 h-2 rounded-full bg-offline-dot shrink-0"
+              aria-hidden="true"
+            ></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-hud-surface">Offline Ready</span>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            id="new-match-btn"
+            class="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary rounded-md px-5 py-2.5 border-b-4 border-primary-lip active:translate-y-0.5 active:border-b-2 transition-transform duration-tactile-press ease-tactile-press cursor-pointer"
+          >
+            <span data-design-text-token="cta-label" class="font-label text-cta-label">+ New Match</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-page-x py-page-y flex flex-col gap-gutter-xl">
+
+      <!-- Section Bar -->
+      <section class="flex flex-wrap items-center justify-between gap-gutter-md" aria-label="Matches filter bar">
+        <div class="flex items-center gap-gutter-sm">
+          <h1 data-design-text-token="section-title" class="font-title text-section-title text-on-canvas">Matches</h1>
+          <!-- COMPONENT: badge-numeric -->
+          <span
+            id="match-count-badge"
+            data-component-id="badge-numeric"
+            data-component-type="badge"
+            data-component-variant="numeric"
+            role="status"
+            class="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 bg-surface-container text-on-surface-container border border-card-border tabular-nums"
+          >
+            <span id="match-count-text" data-design-text-token="label-sm" class="font-badge text-label-sm">4</span>
+          </span>
+        </div>
+
+        <!-- Horizontal Filter Chips -->
+        <div class="flex items-center gap-gutter-sm" role="group" aria-label="Filter matches by video status">
+          <!-- COMPONENT: chip-action -->
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-filter="all"
+            aria-pressed="true"
+            type="button"
+            class="filter-chip inline-flex items-center justify-center rounded-full px-4 py-1.5 bg-hud text-on-hud border border-hud transition-colors duration-state-change ease-state-change cursor-pointer"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md">All</span>
+          </button>
+
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-filter="linked"
+            aria-pressed="false"
+            type="button"
+            class="filter-chip inline-flex items-center justify-center rounded-full px-4 py-1.5 bg-surface text-on-surface-muted border border-card-border border-b-2 border-b-card-bevel hover:text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md">Video Linked</span>
+          </button>
+
+          <button
+            data-component-id="chip-action"
+            data-component-type="chip"
+            data-component-variant="filter"
+            data-filter="unlinked"
+            aria-pressed="false"
+            type="button"
+            class="filter-chip inline-flex items-center justify-center rounded-full px-4 py-1.5 bg-surface text-on-surface-muted border border-card-border border-b-2 border-b-card-bevel hover:text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md">No Video</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Responsive Match Card Grid (2 cols 840–1024dp, 3 cols >1024dp) -->
+      <section aria-label="Saved matches">
+        <div id="match-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-xl items-stretch">
+
+          <!-- Card 1: Garuda Campus vs UNHAS Futsal (3 - 2, Video Linked) -->
+          <article
+            role="button"
+            tabindex="0"
+            data-component-id="card-interactive-2"
+            data-component-type="card"
+            data-component-variant="interactive"
+            data-video-status="linked"
+            aria-label="Open match Garuda Campus vs UNHAS Futsal, score 3 to 2, 2nd Half, Video Linked"
+            class="match-card relative overflow-hidden bg-surface rounded-lg border border-card-border border-b-4 border-b-card-bevel p-gutter-lg h-full flex flex-col justify-between gap-gutter-md hover:border-primary active:translate-y-0.5 transition-transform duration-tactile-press ease-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 3px;" aria-hidden="true"></span>
+
+            <!-- Top Row: Status Badge + Trash Button -->
+            <header class="flex items-center justify-between gap-gutter-sm pl-1">
+              <!-- COMPONENT: badge-status-linked -->
+              <span
+                data-component-id="badge-status-linked"
+                data-component-type="badge"
+                data-component-variant="success"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs rounded-full px-2.5 py-1 bg-status-linked-bg text-status-linked-fg"
+              >
+                <span class="material-symbols-rounded text-label-sm" aria-hidden="true">videocam</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Video Linked</span>
+              </span>
+
+              <!-- COMPONENT: button-icon -->
+              <button
+                data-component-id="button-icon"
+                data-component-type="button"
+                data-component-variant="icon"
+                type="button"
+                aria-label="Delete Garuda Campus vs UNHAS Futsal"
+                class="delete-match-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface transition-colors duration-state-change ease-state-change cursor-pointer"
+              >
+                <span class="material-symbols-rounded text-section-title" aria-hidden="true">delete</span>
+              </button>
+            </header>
+
+            <!-- Middle Row: Teams + Dark HUD Scoreboard -->
+            <div class="flex items-center justify-between gap-gutter-md pl-1">
+              <div class="flex flex-col gap-gutter-sm min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-home-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">Garuda Campus</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-opponent-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">UNHAS Futsal</span>
+                </div>
+              </div>
+
+              <div class="bg-hud text-on-hud rounded-md px-3.5 py-2 shrink-0 tabular-nums border border-hud-border">
+                <span data-design-text-token="score-lg" class="font-score text-score-lg">3 - 2</span>
+              </div>
+            </div>
+
+            <!-- Bottom Row: Date/Time + Half Pill + Open Hint -->
+            <footer class="flex items-center justify-between gap-gutter-sm pl-1 pt-gutter-md border-t border-card-border">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">28 Dec 2026 · 16:55</span>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-surface-container text-on-surface-container border border-card-border">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">2nd Half</span>
+                </span>
+              </div>
+
+              <span class="inline-flex items-center gap-gutter-xs text-primary shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Open</span>
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">chevron_right</span>
+              </span>
+            </footer>
+          </article>
+
+          <!-- Card 2: Home vs Opponent (0 - 0, No Video) -->
+          <article
+            role="button"
+            tabindex="0"
+            data-component-id="card-interactive-2"
+            data-component-type="card"
+            data-component-variant="interactive"
+            data-video-status="unlinked"
+            aria-label="Open match Home vs Opponent, score 0 to 0, 1st Half, No Video"
+            class="match-card relative overflow-hidden bg-surface rounded-lg border border-card-border border-b-4 border-b-card-bevel p-gutter-lg h-full flex flex-col justify-between gap-gutter-md hover:border-primary active:translate-y-0.5 transition-transform duration-tactile-press ease-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-unlinked-fg" style="width: 3px;" aria-hidden="true"></span>
+
+            <!-- Top Row: Status Badge + Trash Button -->
+            <header class="flex items-center justify-between gap-gutter-sm pl-1">
+              <!-- COMPONENT: badge-status-unlinked -->
+              <span
+                data-component-id="badge-status-unlinked"
+                data-component-type="badge"
+                data-component-variant="status"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs rounded-full px-2.5 py-1 bg-status-unlinked-bg text-status-unlinked-fg"
+              >
+                <span class="material-symbols-rounded text-label-sm" aria-hidden="true">videocam_off</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">No Video</span>
+              </span>
+
+              <!-- COMPONENT: button-icon -->
+              <button
+                data-component-id="button-icon"
+                data-component-type="button"
+                data-component-variant="icon"
+                type="button"
+                aria-label="Delete Home vs Opponent"
+                class="delete-match-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface transition-colors duration-state-change ease-state-change cursor-pointer"
+              >
+                <span class="material-symbols-rounded text-section-title" aria-hidden="true">delete</span>
+              </button>
+            </header>
+
+            <!-- Middle Row: Teams + Dark HUD Scoreboard -->
+            <div class="flex items-center justify-between gap-gutter-md pl-1">
+              <div class="flex flex-col gap-gutter-sm min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-home-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">Home</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-opponent-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">Opponent</span>
+                </div>
+              </div>
+
+              <div class="bg-hud text-on-hud rounded-md px-3.5 py-2 shrink-0 tabular-nums border border-hud-border">
+                <span data-design-text-token="score-lg" class="font-score text-score-lg">0 - 0</span>
+              </div>
+            </div>
+
+            <!-- Bottom Row: Date/Time + Half Pill + Open Hint -->
+            <footer class="flex items-center justify-between gap-gutter-sm pl-1 pt-gutter-md border-t border-card-border">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">28 Dec 2026 · 14:10</span>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-surface-container text-on-surface-container border border-card-border">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">1st Half</span>
+                </span>
+              </div>
+
+              <span class="inline-flex items-center gap-gutter-xs text-primary shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Open</span>
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">chevron_right</span>
+              </span>
+            </footer>
+          </article>
+
+          <!-- Card 3: Northern Sky vs Makassar FC (4 - 1, Video Linked) -->
+          <article
+            role="button"
+            tabindex="0"
+            data-component-id="card-interactive-2"
+            data-component-type="card"
+            data-component-variant="interactive"
+            data-video-status="linked"
+            aria-label="Open match Northern Sky vs Makassar FC, score 4 to 1, Full Time, Video Linked"
+            class="match-card relative overflow-hidden bg-surface rounded-lg border border-card-border border-b-4 border-b-card-bevel p-gutter-lg h-full flex flex-col justify-between gap-gutter-md hover:border-primary active:translate-y-0.5 transition-transform duration-tactile-press ease-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 3px;" aria-hidden="true"></span>
+
+            <!-- Top Row: Status Badge + Trash Button -->
+            <header class="flex items-center justify-between gap-gutter-sm pl-1">
+              <!-- COMPONENT: badge-status-linked -->
+              <span
+                data-component-id="badge-status-linked"
+                data-component-type="badge"
+                data-component-variant="success"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs rounded-full px-2.5 py-1 bg-status-linked-bg text-status-linked-fg"
+              >
+                <span class="material-symbols-rounded text-label-sm" aria-hidden="true">videocam</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Video Linked</span>
+              </span>
+
+              <!-- COMPONENT: button-icon -->
+              <button
+                data-component-id="button-icon"
+                data-component-type="button"
+                data-component-variant="icon"
+                type="button"
+                aria-label="Delete Northern Sky vs Makassar FC"
+                class="delete-match-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface transition-colors duration-state-change ease-state-change cursor-pointer"
+              >
+                <span class="material-symbols-rounded text-section-title" aria-hidden="true">delete</span>
+              </button>
+            </header>
+
+            <!-- Middle Row: Teams + Dark HUD Scoreboard -->
+            <div class="flex items-center justify-between gap-gutter-md pl-1">
+              <div class="flex flex-col gap-gutter-sm min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-home-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">Northern Sky</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-opponent-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">Makassar FC</span>
+                </div>
+              </div>
+
+              <div class="bg-hud text-on-hud rounded-md px-3.5 py-2 shrink-0 tabular-nums border border-hud-border">
+                <span data-design-text-token="score-lg" class="font-score text-score-lg">4 - 1</span>
+              </div>
+            </div>
+
+            <!-- Bottom Row: Date/Time + Half Pill + Open Hint -->
+            <footer class="flex items-center justify-between gap-gutter-sm pl-1 pt-gutter-md border-t border-card-border">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">26 Dec 2026 · 19:30</span>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-surface-container text-on-surface-container border border-card-border">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Full Time</span>
+                </span>
+              </div>
+
+              <span class="inline-flex items-center gap-gutter-xs text-primary shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Open</span>
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">chevron_right</span>
+              </span>
+            </footer>
+          </article>
+
+          <!-- Card 4: Northern Sky vs Pro Five (1 - 1, No Video) -->
+          <article
+            role="button"
+            tabindex="0"
+            data-component-id="card-interactive-2"
+            data-component-type="card"
+            data-component-variant="interactive"
+            data-video-status="unlinked"
+            aria-label="Open match Northern Sky vs Pro Five, score 1 to 1, 1st Half, No Video"
+            class="match-card relative overflow-hidden bg-surface rounded-lg border border-card-border border-b-4 border-b-card-bevel p-gutter-lg h-full flex flex-col justify-between gap-gutter-md hover:border-primary active:translate-y-0.5 transition-transform duration-tactile-press ease-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-unlinked-fg" style="width: 3px;" aria-hidden="true"></span>
+
+            <!-- Top Row: Status Badge + Trash Button -->
+            <header class="flex items-center justify-between gap-gutter-sm pl-1">
+              <!-- COMPONENT: badge-status-unlinked -->
+              <span
+                data-component-id="badge-status-unlinked"
+                data-component-type="badge"
+                data-component-variant="status"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs rounded-full px-2.5 py-1 bg-status-unlinked-bg text-status-unlinked-fg"
+              >
+                <span class="material-symbols-rounded text-label-sm" aria-hidden="true">videocam_off</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">No Video</span>
+              </span>
+
+              <!-- COMPONENT: button-icon -->
+              <button
+                data-component-id="button-icon"
+                data-component-type="button"
+                data-component-variant="icon"
+                type="button"
+                aria-label="Delete Northern Sky vs Pro Five"
+                class="delete-match-btn inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface transition-colors duration-state-change ease-state-change cursor-pointer"
+              >
+                <span class="material-symbols-rounded text-section-title" aria-hidden="true">delete</span>
+              </button>
+            </header>
+
+            <!-- Middle Row: Teams + Dark HUD Scoreboard -->
+            <div class="flex items-center justify-between gap-gutter-md pl-1">
+              <div class="flex flex-col gap-gutter-sm min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-home-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">Northern Sky</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-4 rounded-full bg-opponent-team shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="team-name" class="font-team text-team-name text-on-surface truncate">Pro Five</span>
+                </div>
+              </div>
+
+              <div class="bg-hud text-on-hud rounded-md px-3.5 py-2 shrink-0 tabular-nums border border-hud-border">
+                <span data-design-text-token="score-lg" class="font-score text-score-lg">1 - 1</span>
+              </div>
+            </div>
+
+            <!-- Bottom Row: Date/Time + Half Pill + Open Hint -->
+            <footer class="flex items-center justify-between gap-gutter-sm pl-1 pt-gutter-md border-t border-card-border">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">22 Dec 2026 · 20:00</span>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-surface-container text-on-surface-container border border-card-border">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">1st Half</span>
+                </span>
+              </div>
+
+              <span class="inline-flex items-center gap-gutter-xs text-primary shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Open</span>
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">chevron_right</span>
+              </span>
+            </footer>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var chips = document.querySelectorAll('.filter-chip');
+      var cards = document.querySelectorAll('.match-card');
+      var countText = document.getElementById('match-count-text');
+
+      function updateFilter(filterValue) {
+        var visibleCount = 0;
+
+        cards.forEach(function (card) {
+          var status = card.getAttribute('data-video-status');
+          var show = filterValue === 'all' || status === filterValue;
+          if (show) {
+            card.removeAttribute('hidden');
+            visibleCount += 1;
+          } else {
+            card.setAttribute('hidden', '');
+          }
+        });
+
+        if (countText) {
+          countText.textContent = String(visibleCount);
+        }
+
+        chips.forEach(function (chip) {
+          var isSelected = chip.getAttribute('data-filter') === filterValue;
+          chip.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          if (isSelected) {
+            chip.className = 'filter-chip inline-flex items-center justify-center rounded-full px-4 py-1.5 bg-hud text-on-hud border border-hud transition-colors duration-state-change ease-state-change cursor-pointer';
+          } else {
+            chip.className = 'filter-chip inline-flex items-center justify-center rounded-full px-4 py-1.5 bg-surface text-on-surface-muted border border-card-border border-b-2 border-b-card-bevel hover:text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer';
+          }
+        });
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          updateFilter(chip.getAttribute('data-filter'));
+        });
+      });
+
+      document.querySelectorAll('.delete-match-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRIDMATCH — Halftime Review (Tactical Briefing)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen flex flex-col bg-canvas overflow-x-hidden">
+
+    <!-- Subtle Geometric Futsal Court-Line & Tactical Grid Background (4% opacity) -->
+    <svg
+      class="pointer-events-none fixed inset-0 w-full h-full z-0 opacity-[0.04]"
+      xmlns="http://www.w3.org/2000/svg"
+      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 1280 800"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="tactical-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0F172A" stroke-width="1" />
+        </pattern>
+      </defs>
+      <rect width="1280" height="800" fill="url(#tactical-grid)" />
+      <rect x="64" y="96" width="1152" height="640" rx="8" fill="none" stroke="#0F172A" stroke-width="3" />
+      <line x1="640" y1="96" x2="640" y2="736" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="96" fill="none" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="6" fill="#0F172A" />
+      <path d="M 64 256 A 160 160 0 0 1 64 576" fill="none" stroke="#0F172A" stroke-width="3" />
+      <path d="M 1216 256 A 160 160 0 0 0 1216 576" fill="none" stroke="#0F172A" stroke-width="3" />
+    </svg>
+
+    <!-- 1. Top HUD Header (#0F172A, compact ~64dp) -->
+    <header class="sticky top-0 z-20 bg-hud text-on-hud border-b-4 border-hud-border">
+      <div class="w-full max-w-[1440px] mx-auto px-gutter-lg min-h-16 py-2 flex items-center justify-between gap-gutter-md">
+
+        <!-- Left: Tactile Back Arrow + Screen Title -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <button
+            data-component-id="button-icon"
+            data-component-type="button"
+            data-component-variant="icon"
+            type="button"
+            aria-label="Back to Live Tagger"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-hud-surface border border-hud-border border-b-2 text-on-hud hover:bg-hud-border active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer shrink-0"
+          >
+            <span class="material-symbols-rounded text-section-title" aria-hidden="true">arrow_back</span>
+          </button>
+          <div class="flex items-center gap-gutter-sm">
+            <h1 data-design-text-token="brand-title" class="font-title text-brand-title text-on-hud">Halftime Review</h1>
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-primary text-on-primary">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">1H BRIEFING</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Center: Match Scoreboard Pill -->
+        <div class="flex items-center gap-gutter-sm bg-hud-surface border border-hud-border rounded-full px-4 py-1.5 shrink-0">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-home-team">Garuda</span>
+          <span data-design-text-token="section-title" class="font-score text-section-title text-on-hud tabular-nums px-1">2 - 1</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-opponent-team">UNHAS</span>
+          <span class="h-4 w-px bg-hud-border mx-1" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-hud-surface tabular-nums">20:00</span>
+        </div>
+
+        <!-- Right: Video Sync Status + Tactile Sync Video CTA -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-status-linked-bg text-status-linked-fg">
+            <span class="w-2 h-2 rounded-full bg-status-linked-accent" aria-hidden="true"></span>
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">Kick-off 00:00</span>
+          </span>
+
+          <button
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            id="sync-video-btn"
+            class="inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 bg-hud-surface border border-hud-border border-b-4 border-b-hud-lip text-on-hud hover:bg-hud-border active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+          >
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">sync</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Sync Video</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- 2. Main 1-Screen Tactical Briefing Workspace -->
+    <main class="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-gutter-lg py-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+      <!-- LEFT COLUMN (7/12): Stat Scoreboard + Auto Insight (Top) & Manual Court Map (Bottom) -->
+      <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+        <!-- ZONE 1: Stat Scoreboard + Auto Insight -->
+        <section
+          aria-label="First Half Key Stats and Auto Insight"
+          data-component-id="card-surface"
+          data-component-type="card"
+          data-component-variant="surface"
+          class="bg-surface border border-card-border border-b-4 border-b-card-bevel rounded-lg p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-rounded text-primary text-section-title" aria-hidden="true">scoreboard</span>
+              <h2 data-design-text-token="team-name" class="font-team text-team-name text-on-surface">1H Stat Scoreboard</h2>
+            </div>
+
+            <div class="flex items-center gap-gutter-md">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-home-team" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Garuda</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-opponent-team" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">UNHAS</span>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle">Tap number for clips</span>
+            </div>
+          </div>
+
+          <!-- 4 Tactile Stat Comparison Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md items-stretch">
+
+            <!-- Stat 1: Shots on Target -->
+            <div class="bg-sub-surface border border-card-border border-b-4 border-b-card-bevel rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Shots on Target</span>
+                <span class="w-2 h-2 rounded-full bg-dot-amber shrink-0" aria-hidden="true"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-xs items-center">
+                <button
+                  type="button"
+                  data-jump-clip="Garuda Shots on Target (7)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-surface border border-card-border border-b-2 border-b-home-team hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-hud tabular-nums block">7</span>
+                </button>
+                <button
+                  type="button"
+                  data-jump-clip="UNHAS Shots on Target (4)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-surface border border-card-border border-b-2 border-b-opponent-team hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-on-surface-muted tabular-nums block">4</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Stat 2: High Turnovers -->
+            <div class="bg-sub-surface border border-card-border border-b-4 border-b-card-bevel rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">High Turnovers</span>
+                <span class="w-2 h-2 rounded-full bg-status-linked-accent shrink-0" aria-hidden="true"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-xs items-center">
+                <button
+                  type="button"
+                  data-jump-clip="Garuda High Turnovers (6)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-surface border border-card-border border-b-2 border-b-home-team hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-hud tabular-nums block">6</span>
+                </button>
+                <button
+                  type="button"
+                  data-jump-clip="UNHAS High Turnovers (3)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-surface border border-card-border border-b-2 border-b-opponent-team hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-on-surface-muted tabular-nums block">3</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Stat 3: Team Fouls -->
+            <div class="bg-sub-surface border border-card-border border-b-4 border-b-card-bevel rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Team Fouls</span>
+                <span class="w-2 h-2 rounded-full bg-dot-rose shrink-0" aria-hidden="true"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-xs items-center">
+                <button
+                  type="button"
+                  data-jump-clip="Garuda Team Fouls (3)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-surface border border-card-border border-b-2 border-b-home-team hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-hud tabular-nums block">3</span>
+                </button>
+                <button
+                  type="button"
+                  data-jump-clip="UNHAS Team Fouls (5 — 10m Warning)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-cat-fouls-bg border border-cat-fouls-border border-b-2 border-b-dot-rose hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-danger tabular-nums block">5</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Stat 4: Set Pieces -->
+            <div class="bg-sub-surface border border-card-border border-b-4 border-b-card-bevel rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Set Pieces</span>
+                <span class="w-2 h-2 rounded-full bg-dot-violet shrink-0" aria-hidden="true"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-xs items-center">
+                <button
+                  type="button"
+                  data-jump-clip="Garuda Set Pieces (5)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-surface border border-card-border border-b-2 border-b-home-team hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-hud tabular-nums block">5</span>
+                </button>
+                <button
+                  type="button"
+                  data-jump-clip="UNHAS Set Pieces (2)"
+                  class="stat-jump-btn rounded-sm py-1.5 bg-surface border border-card-border border-b-2 border-b-opponent-team hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer text-center"
+                >
+                  <span data-design-text-token="score-lg" class="font-score text-score-lg text-on-surface-muted tabular-nums block">2</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Auto Insight Callout Banner -->
+          <div class="bg-selected-surface border border-insight-border border-b-2 rounded-md px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+            <div class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded icon-filled text-team-name" aria-hidden="true">bolt</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface text-pretty">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-primary">Auto Insight:</span>
+              <span data-design-text-token="body-md">Garuda's high press forced 6 turnovers in the final 5 minutes, and UNHAS sits on 5 team fouls — attack the right-wing channel to draw a 10m kick.</span>
+            </p>
+          </div>
+        </section>
+
+        <!-- ZONE 2: Manual Court Map -->
+        <section
+          aria-label="Manual Court Map"
+          data-component-id="card-surface"
+          data-component-type="card"
+          data-component-variant="surface"
+          class="bg-surface border border-card-border border-b-4 border-b-card-bevel rounded-lg p-gutter-lg flex-1 flex flex-col gap-gutter-md"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-rounded text-status-linked-fg text-section-title" aria-hidden="true">stadium</span>
+              <h2 data-design-text-token="team-name" class="font-team text-team-name text-on-surface">Manual Court Map</h2>
+            </div>
+
+            <!-- Interactive Filter Pills -->
+            <div class="flex items-center gap-1.5" role="group" aria-label="Filter court map pins">
+              <button type="button" data-map-filter="all" aria-pressed="true" class="map-filter-btn rounded-full px-3 py-1 bg-hud text-on-hud cursor-pointer">
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">All (8)</span>
+              </button>
+              <button type="button" data-map-filter="goal" aria-pressed="false" class="map-filter-btn rounded-full px-3 py-1 bg-surface-container text-on-surface-container hover:bg-selected-pill cursor-pointer">
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">Goals (3)</span>
+              </button>
+              <button type="button" data-map-filter="shot" aria-pressed="false" class="map-filter-btn rounded-full px-3 py-1 bg-surface-container text-on-surface-container hover:bg-selected-pill cursor-pointer">
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">Shots (3)</span>
+              </button>
+              <button type="button" data-map-filter="turnover" aria-pressed="false" class="map-filter-btn rounded-full px-3 py-1 bg-surface-container text-on-surface-container hover:bg-selected-pill cursor-pointer">
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">Turnovers (2)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2D Futsal Court Container (#ECFDF5 + #059669 lines) -->
+          <div class="relative flex-1 min-h-[250px] rounded-md bg-court-surface border-2 border-status-linked-accent overflow-hidden">
+
+            <!-- 2D Futsal Court Markings SVG -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 800 380" preserveAspectRatio="none" aria-hidden="true">
+              <!-- Outer pitch margin -->
+              <rect x="20" y="20" width="760" height="340" rx="6" fill="none" stroke="#059669" stroke-width="2.5" />
+              <!-- Halfway line & center circle -->
+              <line x1="400" y1="20" x2="400" y2="360" stroke="#059669" stroke-width="2.5" />
+              <circle cx="400" cy="190" r="56" fill="none" stroke="#059669" stroke-width="2.5" />
+              <circle cx="400" cy="190" r="5" fill="#059669" />
+              <!-- Left 6m Penalty Area & Goal -->
+              <path d="M 20 88 A 102 102 0 0 1 20 292" fill="none" stroke="#059669" stroke-width="2.5" />
+              <rect x="8" y="148" width="12" height="84" fill="none" stroke="#047C57" stroke-width="3" />
+              <circle cx="142" cy="190" r="4" fill="#059669" />
+              <circle cx="218" cy="190" r="4" fill="#059669" />
+              <!-- Right 6m Penalty Area & Goal -->
+              <path d="M 780 88 A 102 102 0 0 0 780 292" fill="none" stroke="#059669" stroke-width="2.5" />
+              <rect x="780" y="148" width="12" height="84" fill="none" stroke="#047C57" stroke-width="3" />
+              <circle cx="658" cy="190" r="4" fill="#059669" />
+              <circle cx="582" cy="190" r="4" fill="#059669" />
+            </svg>
+
+            <!-- Direction Cue -->
+            <div class="absolute top-2.5 left-6 flex items-center gap-1 bg-surface/90 border border-card-border rounded-full px-2.5 py-0.5 pointer-events-none">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs text-status-linked-fg">Garuda Attacking</span>
+              <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">east</span>
+            </div>
+
+            <!-- Tactile Court Map Pins -->
+            <!-- Pin 1: Garuda Goal 12:14 (Right Back-Post) -->
+            <button
+              type="button"
+              data-pin-type="goal"
+              data-jump-clip="12:14 — Garuda Goal (2v1 Back-Post)"
+              style="left: 84%; top: 28%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-dot-amber text-hud border-2 border-surface border-b-4 border-b-cat-scoring-bevel hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded icon-filled text-label-md" aria-hidden="true">star</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">12:14</span>
+            </button>
+
+            <!-- Pin 2: Garuda Goal 04:20 (Near-Post Corner) -->
+            <button
+              type="button"
+              data-pin-type="goal"
+              data-jump-clip="04:20 — Garuda Goal (Corner Near-Post)"
+              style="left: 86%; top: 68%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-dot-amber text-hud border-2 border-surface border-b-4 border-b-cat-scoring-bevel hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded icon-filled text-label-md" aria-hidden="true">star</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">04:20</span>
+            </button>
+
+            <!-- Pin 3: UNHAS Goal 09:05 (Left Box) -->
+            <button
+              type="button"
+              data-pin-type="goal"
+              data-jump-clip="09:05 — UNHAS Goal (Counter Strike)"
+              style="left: 16%; top: 48%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-opponent-team text-hud border-2 border-surface border-b-4 border-b-cat-scoring-bevel hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded icon-filled text-label-md" aria-hidden="true">sports_soccer</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">09:05</span>
+            </button>
+
+            <!-- Pin 4: Garuda Shot 14:02 -->
+            <button
+              type="button"
+              data-pin-type="shot"
+              data-jump-clip="14:02 — Garuda Shot Saved (Right Wing)"
+              style="left: 72%; top: 74%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-home-team text-hud border-2 border-surface border-b-4 border-b-primary-lip hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded text-label-md" aria-hidden="true">my_location</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">14:02</span>
+            </button>
+
+            <!-- Pin 5: Garuda Shot 11:30 -->
+            <button
+              type="button"
+              data-pin-type="shot"
+              data-jump-clip="11:30 — Garuda Shot Off Post"
+              style="left: 69%; top: 34%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-home-team text-hud border-2 border-surface border-b-4 border-b-primary-lip hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded text-label-md" aria-hidden="true">my_location</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">11:30</span>
+            </button>
+
+            <!-- Pin 6: UNHAS Shot 06:48 -->
+            <button
+              type="button"
+              data-pin-type="shot"
+              data-jump-clip="06:48 — UNHAS Long Shot (GK Save)"
+              style="left: 28%; top: 26%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-opponent-team text-hud border-2 border-surface border-b-4 border-b-cat-scoring-bevel hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded text-label-md" aria-hidden="true">my_location</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">06:48</span>
+            </button>
+
+            <!-- Pin 7: High Turnover 13:45 -->
+            <button
+              type="button"
+              data-pin-type="turnover"
+              data-jump-clip="13:45 — High Press Turnover (Halfway)"
+              style="left: 55%; top: 24%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-status-linked-fg text-on-primary border-2 border-surface border-b-4 border-b-launch-lip hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded text-label-md" aria-hidden="true">swap_horiz</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">13:45</span>
+            </button>
+
+            <!-- Pin 8: High Turnover 10:12 -->
+            <button
+              type="button"
+              data-pin-type="turnover"
+              data-jump-clip="10:12 — High Press Turnover (Right Touchline)"
+              style="left: 58%; top: 76%;"
+              class="court-pin -translate-x-1/2 -translate-y-1/2 absolute inline-flex items-center gap-1 rounded-full px-2.5 py-1 bg-status-linked-fg text-on-primary border-2 border-surface border-b-4 border-b-launch-lip hover:scale-105 active:translate-y-0 transition-transform duration-tactile-press cursor-pointer z-10"
+            >
+              <span class="material-symbols-rounded text-label-md" aria-hidden="true">swap_horiz</span>
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">10:12</span>
+            </button>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN (5/12): Top 3 Highlight Clips -->
+      <section
+        aria-label="Top 3 Highlight Clips"
+        data-component-id="card-surface"
+        data-component-type="card"
+        data-component-variant="surface"
+        class="lg:col-span-5 bg-surface border border-card-border border-b-4 border-b-card-bevel rounded-lg p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-rounded icon-filled text-dot-amber text-section-title" aria-hidden="true">star</span>
+            <h2 data-design-text-token="team-name" class="font-team text-team-name text-on-surface">Top 3 Highlight Clips</h2>
+          </div>
+          <span class="inline-flex items-center rounded-full px-3 py-1 bg-cat-scoring-bg text-cat-scoring-fg">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Ready for Team Talk</span>
+          </span>
+        </div>
+
+        <!-- 3 Tactile Highlight Clip Cards -->
+        <div class="flex-1 flex flex-col justify-between gap-gutter-md">
+
+          <!-- Clip 1 -->
+          <button
+            type="button"
+            data-jump-clip="Clip #1 — 12:14 Garuda Goal (2v1 Back-Post)"
+            class="clip-card text-left w-full flex-1 bg-sub-surface border border-card-border border-b-4 border-b-card-bevel rounded-md p-gutter-md flex items-center gap-gutter-md hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+          >
+            <div class="relative w-40 h-28 rounded-sm bg-hud border border-hud-border overflow-hidden shrink-0">
+              <img src="../../images/futsal_clip_frame.jpg" alt="Futsal 2v1 back-post goal frame" class="w-full h-full object-cover opacity-90">
+              <!-- Mini Telestration Overlay -->
+              <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 160 112" aria-hidden="true">
+                <path d="M 32 76 Q 76 42 122 36" fill="none" stroke="#FACC15" stroke-width="3" stroke-linecap="round" />
+                <polygon points="126,35 117,31 119,40" fill="#FACC15" />
+                <circle cx="128" cy="34" r="10" fill="none" stroke="#EF4444" stroke-width="2.5" />
+              </svg>
+              <span class="absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 bg-hud/90 text-on-hud">
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">12:14</span>
+              </span>
+              <span class="absolute inset-0 m-auto w-9 h-9 rounded-full bg-hud/80 text-on-hud border border-hud-border flex items-center justify-center">
+                <span class="material-symbols-rounded icon-filled text-section-title" aria-hidden="true">play_arrow</span>
+              </span>
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-home-team text-hud">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Garuda</span>
+                </span>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-cat-scoring-bg text-cat-scoring-fg">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Goal</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">2v1 Back-Post Tap-In</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted text-pretty">High press steal into square pass across the 6m arc.</p>
+              <div class="flex items-center gap-1.5 text-primary">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">gesture</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">Telestrated • 18s clip</span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Clip 2 -->
+          <button
+            type="button"
+            data-jump-clip="Clip #2 — 09:05 UNHAS Goal (Counter Strike)"
+            class="clip-card text-left w-full flex-1 bg-sub-surface border border-card-border border-b-4 border-b-card-bevel rounded-md p-gutter-md flex items-center gap-gutter-md hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+          >
+            <div class="relative w-40 h-28 rounded-sm bg-hud border border-hud-border overflow-hidden shrink-0">
+              <img src="../../images/futsal_clip_frame.jpg" alt="UNHAS counter-attack goal frame" class="w-full h-full object-cover opacity-90">
+              <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 160 112" aria-hidden="true">
+                <line x1="28" y1="30" x2="118" y2="74" stroke="#EF4444" stroke-width="3" stroke-linecap="round" />
+                <polygon points="122,76 113,76 117,68" fill="#EF4444" />
+              </svg>
+              <span class="absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 bg-hud/90 text-on-hud">
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">09:05</span>
+              </span>
+              <span class="absolute inset-0 m-auto w-9 h-9 rounded-full bg-hud/80 text-on-hud border border-hud-border flex items-center justify-center">
+                <span class="material-symbols-rounded icon-filled text-section-title" aria-hidden="true">play_arrow</span>
+              </span>
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-opponent-team text-hud">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">UNHAS</span>
+                </span>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-cat-fouls-bg text-cat-fouls-bevel">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Fixo Gap</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Central Counter Exposure</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted text-pretty">Slow recovery left the middle lane open after corner.</p>
+              <div class="flex items-center gap-1.5 text-primary">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">gesture</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">Telestrated • 15s clip</span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Clip 3 -->
+          <button
+            type="button"
+            data-jump-clip="Clip #3 — 04:20 Garuda Goal (Corner Near-Post)"
+            class="clip-card text-left w-full flex-1 bg-sub-surface border border-card-border border-b-4 border-b-card-bevel rounded-md p-gutter-md flex items-center gap-gutter-md hover:bg-selected-surface active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+          >
+            <div class="relative w-40 h-28 rounded-sm bg-hud border border-hud-border overflow-hidden shrink-0">
+              <img src="../../images/futsal_clip_frame.jpg" alt="Garuda corner set piece goal frame" class="w-full h-full object-cover opacity-90">
+              <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 160 112" aria-hidden="true">
+                <path d="M 136 86 Q 108 54 88 50" fill="none" stroke="#FACC15" stroke-width="3" stroke-linecap="round" />
+                <polygon points="84,49 92,45 91,54" fill="#FACC15" />
+              </svg>
+              <span class="absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 bg-hud/90 text-on-hud">
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">04:20</span>
+              </span>
+              <span class="absolute inset-0 m-auto w-9 h-9 rounded-full bg-hud/80 text-on-hud border border-hud-border flex items-center justify-center">
+                <span class="material-symbols-rounded icon-filled text-section-title" aria-hidden="true">play_arrow</span>
+              </span>
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-home-team text-hud">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Garuda</span>
+                </span>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-cat-gk-bg text-cat-gk-fg">
+                  <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Set Piece</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Corner Near-Post Block</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted text-pretty">Pivot screen freed the near-post runner for a first-time finish.</p>
+              <div class="flex items-center gap-1.5 text-on-surface-subtle">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">videocam</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">Raw Clip • 12s clip</span>
+              </div>
+            </div>
+          </button>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Subtle Feedback Toast for Interactive Tap Demo -->
+    <div
+      id="briefing-toast"
+      hidden
+      class="fixed bottom-5 right-5 z-30 bg-hud text-on-hud border border-hud-border border-b-4 border-b-hud-lip rounded-md px-4 py-2.5 flex items-center gap-2"
+    >
+      <span class="material-symbols-rounded text-dot-amber text-team-name" aria-hidden="true">play_circle</span>
+      <span id="briefing-toast-text" data-design-text-token="label-md" class="font-label text-label-md">Opening Clip Player…</span>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const filterButtons = document.querySelectorAll('.map-filter-btn');
+      const courtPins = document.querySelectorAll('.court-pin');
+      const jumpButtons = document.querySelectorAll('[data-jump-clip]');
+      const syncBtn = document.getElementById('sync-video-btn');
+      const toast = document.getElementById('briefing-toast');
+      const toastText = document.getElementById('briefing-toast-text');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        if (!toast || !toastText) return;
+        toastText.textContent = msg;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.hidden = true;
+        }, 2200);
+      }
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const filter = btn.getAttribute('data-map-filter');
+          filterButtons.forEach(function (other) {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', active ? 'true' : 'false');
+            other.classList.toggle('bg-hud', active);
+            other.classList.toggle('text-on-hud', active);
+            other.classList.toggle('bg-surface-container', !active);
+            other.classList.toggle('text-on-surface-container', !active);
+          });
+
+          courtPins.forEach(function (pin) {
+            const type = pin.getAttribute('data-pin-type');
+            pin.hidden = filter !== 'all' && type !== filter;
+          });
+        });
+      });
+
+      jumpButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const label = btn.getAttribute('data-jump-clip');
+          showToast('Clip Player: ' + label);
+        });
+      });
+
+      if (syncBtn) {
+        syncBtn.addEventListener('click', function () {
+          showToast('Video Sync: Kick-off anchored at 00:00');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

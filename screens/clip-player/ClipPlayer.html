@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRIDMATCH — Clip Player &amp; Telestration</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-hud text-on-hud font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen w-full bg-hud overflow-hidden flex flex-col justify-between">
+
+    <!-- 1. Full-Bleed Main Video Viewport (16:9 Indoor Futsal Match Freeze-Frame) -->
+    <div class="absolute inset-0 z-0 flex items-center justify-center bg-hud">
+      <img
+        src="../../images/futsal_clip_frame.jpg"
+        alt="Indoor futsal match freeze-frame showing attacking play near the penalty D-arc"
+        class="w-full h-full object-cover"
+      />
+
+      <!-- Active Telestration Overlay (CustomPainter 4dp vector strokes) -->
+      <svg
+        id="telestration-layer"
+        class="absolute inset-0 w-full h-full pointer-events-none"
+        viewBox="0 0 1280 800"
+        preserveAspectRatio="xMidYMid slice"
+        aria-label="Active tactical telestration drawings"
+      >
+        <defs>
+          <marker id="arrow-yellow" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+            <path d="M 0 0.5 L 5.5 3 L 0 5.5 Z" fill="#FACC15" />
+          </marker>
+        </defs>
+
+        <!-- White Rectangle (Box) framing defensive gap between two players -->
+        <rect
+          x="520"
+          y="330"
+          width="175"
+          height="120"
+          rx="6"
+          fill="rgba(255, 255, 255, 0.08)"
+          stroke="#FFFFFF"
+          stroke-width="4.5"
+        />
+
+        <!-- Red Circle highlighting unmarked opponent pivot near the D-arc -->
+        <circle
+          cx="820"
+          cy="395"
+          r="54"
+          fill="rgba(239, 68, 68, 0.12)"
+          stroke="#EF4444"
+          stroke-width="4.5"
+        />
+
+        <!-- Bold Yellow Directional Arrow showing diagonal attacking run into open space -->
+        <path
+          d="M 390 485 Q 505 435 610 385"
+          fill="none"
+          stroke="#FACC15"
+          stroke-width="5"
+          stroke-linecap="round"
+          marker-end="url(#arrow-yellow)"
+        />
+      </svg>
+    </div>
+
+    <!-- 2. Top Floating HUD Bar -->
+    <header class="relative z-20 p-gutter-md">
+      <div class="w-full max-w-[1440px] mx-auto bg-hud/90 border border-hud-border rounded-md px-gutter-lg min-h-14 py-2 flex items-center justify-between gap-gutter-md">
+
+        <!-- Left: Back Button + Event Identity Badge -->
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <button
+            data-component-id="button-icon"
+            data-component-type="button"
+            data-component-variant="icon"
+            type="button"
+            aria-label="Back to previous screen"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-hud-surface border border-hud-border border-b-2 text-on-hud hover:bg-hud-border active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer shrink-0"
+          >
+            <span class="material-symbols-rounded text-section-title" aria-hidden="true">arrow_back</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-sm flex-wrap">
+            <span class="w-2.5 h-2.5 rounded-full bg-dot-amber shrink-0" aria-hidden="true"></span>
+            <h1 data-design-text-token="team-name" class="font-title text-team-name text-on-hud tabular-nums">Goal · 12:14</h1>
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-home-team text-hud">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">HOME</span>
+            </span>
+            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 bg-hud-surface border border-hud-border text-on-hud-surface">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">1st Half</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right: Timecode Readout + Sync Kick-off + Star Highlight -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <div class="flex items-baseline gap-1 tabular-nums">
+            <span data-design-text-token="team-name" class="font-score text-team-name text-on-hud">12:14</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary-bevel">/ 20:00</span>
+          </div>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 bg-hud-surface text-on-hud border border-on-surface-muted border-b-2 active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+          >
+            <span class="material-symbols-rounded text-team-name text-home-team" aria-hidden="true">timer</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Sync Kick-off</span>
+          </button>
+
+          <button
+            type="button"
+            id="star-highlight-btn"
+            aria-pressed="true"
+            aria-label="Toggle Halftime Highlight"
+            class="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 bg-dot-amber text-hud border-b-cat-scoring-bevel active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-bottom-width: 3px;"
+          >
+            <span class="material-symbols-rounded icon-filled text-team-name" aria-hidden="true">star</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Highlight</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Discreet Paused Cue Pill below header -->
+      <div class="max-w-[1440px] mx-auto mt-2 flex justify-start">
+        <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 bg-hud/85 border border-hud-border text-on-hud-surface">
+          <span class="w-2 h-2 rounded-full bg-telestrate-yellow" aria-hidden="true"></span>
+          <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Paused · Drawing Active</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- 3. Bottom Floating HUD Cluster -->
+    <footer class="relative z-20 px-gutter-lg pb-gutter-lg flex flex-col items-center gap-gutter-sm">
+
+      <!-- A. Slim Virtual Clip Scrubber (~88% max width) -->
+      <div class="w-full max-w-[1100px] bg-hud/90 border border-hud-border rounded-full px-gutter-lg py-2 flex items-center gap-gutter-md">
+        <span data-design-text-token="badge-xs" class="font-label text-badge-xs text-dot-amber tabular-nums shrink-0">12:08</span>
+
+        <!-- Track with Virtual Clip Window Highlighted in Amber -->
+        <div class="relative flex-1 h-2 rounded-full bg-hud-surface" role="slider" aria-label="Virtual clip scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="67">
+          <!-- Virtual 9s Clip Window (12:08 - 12:17) -->
+          <div class="absolute inset-y-0 rounded-full bg-dot-amber" style="left: 52%; width: 22%;"></div>
+          <!-- Playhead Knob -->
+          <div
+            class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-surface border-2 border-primary flex items-center justify-center"
+            style="left: 67%;"
+            aria-hidden="true"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+          </div>
+        </div>
+
+        <span data-design-text-token="badge-xs" class="font-label text-badge-xs text-dot-amber tabular-nums shrink-0">12:17</span>
+      </div>
+
+      <!-- B. Floating Pill Toolbar (3 Separated Groups) -->
+      <div class="w-full max-w-[1180px] bg-hud/90 border border-hud-border border-b-4 border-b-hud-lip rounded-lg px-gutter-lg py-2.5 flex items-center justify-between gap-gutter-md flex-wrap" style="border-width: 1.5px; border-bottom-width: 4px;">
+
+        <!-- Group 1: Playback Controls -->
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" aria-label="Rewind 5 seconds" class="inline-flex items-center justify-center rounded-md px-2.5 py-2 bg-hud-surface border border-hud-border text-on-hud-surface hover:text-on-hud cursor-pointer">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">-5s</span>
+          </button>
+
+          <button
+            type="button"
+            aria-label="Play clip"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-bottom-width: 3px;"
+          >
+            <span class="material-symbols-rounded icon-filled text-section-title" aria-hidden="true">play_arrow</span>
+          </button>
+
+          <button type="button" aria-label="Forward 5 seconds" class="inline-flex items-center justify-center rounded-md px-2.5 py-2 bg-hud-surface border border-hud-border text-on-hud-surface hover:text-on-hud cursor-pointer">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">+5s</span>
+          </button>
+
+          <button type="button" aria-label="Replay clip from 12:08" class="inline-flex items-center gap-1 rounded-md px-2.5 py-2 bg-hud-surface border border-hud-border text-on-hud-surface hover:text-on-hud cursor-pointer">
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">replay</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm hidden lg:inline">Replay</span>
+          </button>
+        </div>
+
+        <!-- Divider -->
+        <div class="h-8 w-px bg-hud-border hidden md:block" aria-hidden="true"></div>
+
+        <!-- Group 2: 4 Drawing Tools -->
+        <div class="flex items-center gap-gutter-xs" role="group" aria-label="Telestration drawing tools">
+          <button type="button" data-tool="freehand" aria-pressed="false" class="draw-tool-btn inline-flex items-center gap-1.5 rounded-md px-3 py-2 bg-hud-surface border border-hud-border text-on-hud-surface hover:text-on-hud cursor-pointer">
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">edit</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm hidden xl:inline">Freehand</span>
+          </button>
+
+          <button type="button" data-tool="box" aria-pressed="false" class="draw-tool-btn inline-flex items-center gap-1.5 rounded-md px-3 py-2 bg-hud-surface border border-hud-border text-on-hud-surface hover:text-on-hud cursor-pointer">
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">crop_square</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm hidden xl:inline">Box</span>
+          </button>
+
+          <button
+            type="button"
+            data-tool="arrow"
+            aria-pressed="true"
+            class="draw-tool-btn inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 bg-primary text-on-primary border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-bottom-width: 3px;"
+          >
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">north_east</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Arrow</span>
+          </button>
+
+          <button type="button" data-tool="circle" aria-pressed="false" class="draw-tool-btn inline-flex items-center gap-1.5 rounded-md px-3 py-2 bg-hud-surface border border-hud-border text-on-hud-surface hover:text-on-hud cursor-pointer">
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">radio_button_unchecked</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm hidden xl:inline">Circle</span>
+          </button>
+        </div>
+
+        <!-- Divider -->
+        <div class="h-8 w-px bg-hud-border hidden md:block" aria-hidden="true"></div>
+
+        <!-- Group 3: 3 Colors + Input Mode + Undo & Clear -->
+        <div class="flex items-center gap-gutter-sm">
+          <!-- 3 Color Swatches -->
+          <div class="flex items-center gap-gutter-sm" role="group" aria-label="Stroke color">
+            <button
+              type="button"
+              data-color="yellow"
+              aria-label="Yellow stroke"
+              aria-pressed="true"
+              class="swatch-btn w-8 h-8 rounded-full bg-telestrate-yellow ring-2 ring-surface ring-offset-2 ring-offset-hud flex items-center justify-center cursor-pointer"
+            >
+              <span class="material-symbols-rounded text-label-md text-hud" aria-hidden="true">check</span>
+            </button>
+            <button
+              type="button"
+              data-color="red"
+              aria-label="Red stroke"
+              aria-pressed="false"
+              class="swatch-btn w-8 h-8 rounded-full bg-telestrate-red border-2 border-hud-border cursor-pointer"
+            ></button>
+            <button
+              type="button"
+              data-color="white"
+              aria-label="White stroke"
+              aria-pressed="false"
+              class="swatch-btn w-8 h-8 rounded-full bg-surface border-2 border-hud-border cursor-pointer"
+            ></button>
+          </div>
+
+          <!-- Stylus Input Mode Pill -->
+          <button
+            type="button"
+            id="input-mode-btn"
+            aria-pressed="true"
+            class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 bg-hud-surface border border-primary text-on-hud cursor-pointer"
+          >
+            <span class="material-symbols-rounded text-label-md text-home-team" aria-hidden="true">stylus_note</span>
+            <span id="input-mode-label" data-design-text-token="badge-xs" class="font-badge text-badge-xs">Stylus</span>
+          </button>
+
+          <!-- Undo -->
+          <button
+            type="button"
+            aria-label="Undo last stroke"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-hud-surface border border-hud-border text-on-hud-surface hover:text-on-hud cursor-pointer"
+          >
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">undo</span>
+          </button>
+
+          <!-- Clear -->
+          <button
+            type="button"
+            aria-label="Clear all drawings"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-hud-surface border border-hud-border text-cat-fouls-lip hover:text-danger hover:bg-danger-surface cursor-pointer transition-colors duration-state-change"
+          >
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">delete</span>
+          </button>
+        </div>
+
+      </div>
+
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var inputBtn = document.getElementById('input-mode-btn');
+      var inputLabel = document.getElementById('input-mode-label');
+      if (inputBtn && inputLabel) {
+        inputBtn.addEventListener('click', function () {
+          var isStylus = inputLabel.textContent === 'Stylus';
+          inputLabel.textContent = isStylus ? 'Touch' : 'Stylus';
+          inputBtn.setAttribute('aria-pressed', isStylus ? 'false' : 'true');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

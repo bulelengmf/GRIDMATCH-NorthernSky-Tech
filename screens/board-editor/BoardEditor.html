@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRIDMATCH — Board Editor (Custom Drag & Drop Loadout)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+    .bank-scroll::-webkit-scrollbar { width: 6px; height: 4px; }
+    .bank-scroll::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 9999px; }
+    .bank-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen flex flex-col justify-between bg-canvas overflow-x-hidden">
+
+    <!-- Subtle Geometric Futsal Court-Line & Tactical Grid Background (4% opacity) -->
+    <svg
+      class="pointer-events-none fixed inset-0 w-full h-full z-0 opacity-[0.04]"
+      xmlns="http://www.w3.org/2000/svg"
+      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 1280 800"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="tactical-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0F172A" stroke-width="1" />
+        </pattern>
+      </defs>
+      <rect width="1280" height="800" fill="url(#tactical-grid)" />
+      <rect x="64" y="96" width="1152" height="640" rx="8" fill="none" stroke="#0F172A" stroke-width="3" />
+      <line x1="640" y1="96" x2="640" y2="736" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="96" fill="none" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="6" fill="#0F172A" />
+      <path d="M 64 256 A 160 160 0 0 1 64 576" fill="none" stroke="#0F172A" stroke-width="3" />
+      <path d="M 1216 256 A 160 160 0 0 0 1216 576" fill="none" stroke="#0F172A" stroke-width="3" />
+    </svg>
+
+    <!-- 1. Top HUD Header (#0F172A, compact ~64dp) -->
+    <header class="sticky top-0 z-20 bg-hud text-on-hud border-b-4 border-hud-border">
+      <div class="max-w-7xl mx-auto px-page-x min-h-[64px] py-2 flex items-center justify-between gap-gutter-lg">
+
+        <!-- Left: Tactile Icon-Only Back Arrow + Bold White Title -->
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <!-- COMPONENT: button-icon -->
+          <button
+            data-component-id="button-icon"
+            data-component-type="button"
+            data-component-variant="icon"
+            type="button"
+            aria-label="Back to Match Setup"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-hud-surface border border-hud-border border-b-2 text-on-hud hover:bg-hud-border active:translate-y-0.5 transition-transform duration-tactile-press ease-tactile-press cursor-pointer shrink-0"
+          >
+            <span class="material-symbols-rounded text-section-title" aria-hidden="true">arrow_back</span>
+          </button>
+          <h1 data-design-text-token="brand-title" class="font-title text-brand-title tracking-tight text-on-hud">Board Editor</h1>
+        </div>
+
+        <!-- Right: Subtle Hint Pill -->
+        <div class="inline-flex items-center gap-gutter-sm rounded-full px-3.5 py-1.5 bg-hud-surface border border-hud-border shrink-0">
+          <span class="material-symbols-rounded text-team-name text-on-hud-surface" aria-hidden="true">drag_indicator</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-hud-surface">Drag cards to board or tap +</span>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- 2. Main Split-View Workspace -->
+    <main class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-page-x py-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch">
+
+      <!-- LEFT PANEL (~40% width): Button Bank -->
+      <section
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        aria-labelledby="button-bank-heading"
+        class="md:col-span-5 bg-surface rounded-lg border border-card-border border-b-4 border-b-card-bevel p-gutter-lg flex flex-col gap-gutter-md"
+        style="border-width: 1.5px; border-bottom-width: 4px;"
+      >
+        <!-- Panel Header -->
+        <header class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 id="button-bank-heading" data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Button Bank</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">28 Tags</span>
+          </div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">16 default + optional futsal tags</p>
+        </header>
+
+        <!-- Category Filter Chips -->
+        <div class="bank-scroll flex items-center gap-gutter-xs overflow-x-auto pb-1" role="group" aria-label="Filter button bank by category">
+          <button type="button" data-bank-filter="all" aria-pressed="true" class="bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-hud text-on-hud border border-hud cursor-pointer">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">All</span>
+          </button>
+          <button type="button" data-bank-filter="scoring" aria-pressed="false" class="bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-surface text-on-surface-muted border border-card-border hover:text-on-surface cursor-pointer">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Scoring</span>
+          </button>
+          <button type="button" data-bank-filter="attack" aria-pressed="false" class="bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-surface text-on-surface-muted border border-card-border hover:text-on-surface cursor-pointer">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Attack</span>
+          </button>
+          <button type="button" data-bank-filter="defense" aria-pressed="false" class="bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-surface text-on-surface-muted border border-card-border hover:text-on-surface cursor-pointer">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Defense</span>
+          </button>
+          <button type="button" data-bank-filter="restarts" aria-pressed="false" class="bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-surface text-on-surface-muted border border-card-border hover:text-on-surface cursor-pointer">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Restarts</span>
+          </button>
+          <button type="button" data-bank-filter="fouls" aria-pressed="false" class="bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-surface text-on-surface-muted border border-card-border hover:text-on-surface cursor-pointer">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">Fouls</span>
+          </button>
+          <button type="button" data-bank-filter="gk" aria-pressed="false" class="bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-surface text-on-surface-muted border border-card-border hover:text-on-surface cursor-pointer">
+            <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">GK</span>
+          </button>
+        </div>
+
+        <!-- Scrollable Categorized Chip List -->
+        <div class="bank-scroll flex-1 overflow-y-auto pr-1 flex flex-col gap-gutter-md max-h-[540px]">
+
+          <!-- Category 1: Goal & Scoring (#F59E0B) -->
+          <div class="bank-category flex flex-col gap-gutter-sm" data-category="scoring">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-dot-amber shrink-0" aria-hidden="true"></span>
+              <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Goal &amp; Scoring</h3>
+            </div>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Goal</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-dot-amber border-b-2 border-b-cat-scoring-bevel active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Penalty</span>
+                <span class="material-symbols-rounded text-label-md text-cat-scoring-fg" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-dot-amber border-b-2 border-b-cat-scoring-bevel active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">10m Penalty</span>
+                <span class="material-symbols-rounded text-label-md text-cat-scoring-fg" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Category 2: Attack & Chances (#2563EB) -->
+          <div class="bank-category flex flex-col gap-gutter-sm" data-category="attack">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+              <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Attack &amp; Chances</h3>
+            </div>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Attack</span>
+                <span class="rounded-full px-1.5 py-0.5 bg-selected-pill text-primary-lip font-badge text-badge-xs">2-TAP</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Defense to Attack</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Shot - Saved</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Shot - Blocked</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Shot - Off Target</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-primary border-b-2 border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Individual</span>
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-primary border-b-2 border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Assist</span>
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-primary border-b-2 border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Key Pass</span>
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-primary border-b-2 border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Through Pass</span>
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-primary border-b-2 border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Parallel Pass</span>
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-primary border-b-2 border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Pivot Play</span>
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-primary border-b-2 border-b-primary-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">1v1 Won</span>
+                <span class="material-symbols-rounded text-label-md text-primary" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Category 3: Defense & Pressure (#475569) -->
+          <div class="bank-category flex flex-col gap-gutter-sm" data-category="defense">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-on-surface-muted shrink-0" aria-hidden="true"></span>
+              <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Defense &amp; Pressure</h3>
+            </div>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Defense</span>
+                <span class="rounded-full px-1.5 py-0.5 bg-status-unlinked-bg text-on-surface-container font-badge text-badge-xs">2-TAP</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Attack to Defense</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-on-surface-muted border-b-2 border-b-on-surface-container active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Breaking Pressure</span>
+                <span class="material-symbols-rounded text-label-md text-on-surface-muted" aria-hidden="true">add</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface text-on-surface border border-on-surface-muted border-b-2 border-b-on-surface-container active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Interception</span>
+                <span class="material-symbols-rounded text-label-md text-on-surface-muted" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Category 4: Restarts (#059669) -->
+          <div class="bank-category flex flex-col gap-gutter-sm" data-category="restarts">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-status-linked-accent shrink-0" aria-hidden="true"></span>
+              <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Restarts</h3>
+            </div>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Kick-in</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Corner Kick</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Free Kick</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Kick-off</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Category 5: Fouls & Turnover (#E11D48) -->
+          <div class="bank-category flex flex-col gap-gutter-sm" data-category="fouls">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-dot-rose shrink-0" aria-hidden="true"></span>
+              <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Fouls &amp; Turnover</h3>
+            </div>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Turnover</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Foul</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Category 6: Special / GK (#7C3AED) -->
+          <div class="bank-category flex flex-col gap-gutter-sm" data-category="gk">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-dot-violet shrink-0" aria-hidden="true"></span>
+              <h3 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Special / GK</h3>
+            </div>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Power Play (5v4)</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+              <span class="inline-flex items-center gap-gutter-xs rounded-md px-3 py-1.5 bg-surface-container text-on-surface-muted border border-card-border">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Def. Power Play (4v5)</span>
+                <span class="material-symbols-rounded text-label-md text-status-linked-fg" aria-hidden="true">check</span>
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL (~60% width): Active Board -->
+      <section
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        aria-labelledby="active-board-heading"
+        class="md:col-span-7 bg-surface rounded-lg border border-card-border border-b-4 border-b-card-bevel p-gutter-lg flex flex-col gap-gutter-md"
+        style="border-width: 1.5px; border-bottom-width: 4px;"
+      >
+        <!-- Panel Header -->
+        <header class="flex items-center justify-between gap-gutter-sm flex-wrap">
+          <div class="flex items-baseline gap-gutter-sm">
+            <h2 id="active-board-heading" data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Active Board</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle">(Drag cards to reorder)</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">4 × 4 Grid</span>
+        </header>
+
+        <!-- Responsive Tactile Card Grid (4 cols >1024dp, 3 cols 840-1024dp) -->
+        <div id="active-board-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-gutter-md items-stretch flex-1">
+
+          <!-- ROW 1 -->
+          <!-- 1. Attack (2-TAP, #2563EB) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="rounded-full px-1.5 py-0.5 bg-selected-pill text-primary-lip font-badge text-badge-xs">2-TAP</span>
+                <button type="button" aria-label="Remove Attack" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                  <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Attack</span>
+            </div>
+          </div>
+
+          <!-- 2. Defense (2-TAP, #475569) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-on-surface-container p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-on-surface-muted" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="rounded-full px-1.5 py-0.5 bg-status-unlinked-bg text-on-surface-container font-badge text-badge-xs">2-TAP</span>
+                <button type="button" aria-label="Remove Defense" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                  <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Defense</span>
+            </div>
+          </div>
+
+          <!-- 3. Attack to Defense (#475569) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-on-surface-container p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-on-surface-muted" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Attack to Defense" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Attack to Defense</span>
+            </div>
+          </div>
+
+          <!-- 4. Defense to Attack (#2563EB) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Defense to Attack" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Defense to Attack</span>
+            </div>
+          </div>
+
+          <!-- ROW 2 -->
+          <!-- 5. Goal (#F59E0B) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-scoring-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-dot-amber" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Goal" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Goal</span>
+            </div>
+          </div>
+
+          <!-- 6. Shot - Saved (#2563EB) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Shot - Saved" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Shot - Saved</span>
+            </div>
+          </div>
+
+          <!-- 7. Shot - Blocked (#2563EB) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Shot - Blocked" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Shot - Blocked</span>
+            </div>
+          </div>
+
+          <!-- 8. Shot - Off Target (#2563EB) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Shot - Off Target" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Shot - Off Target</span>
+            </div>
+          </div>
+
+          <!-- ROW 3 -->
+          <!-- 9. Turnover (#E11D48) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-fouls-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-dot-rose" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Turnover" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Turnover</span>
+            </div>
+          </div>
+
+          <!-- 10. Foul (#E11D48) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-fouls-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-dot-rose" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Foul" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Foul</span>
+            </div>
+          </div>
+
+          <!-- 11. Kick-in (#059669) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Kick-in" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Kick-in</span>
+            </div>
+          </div>
+
+          <!-- 12. Corner Kick (#059669) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Corner Kick" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Corner Kick</span>
+            </div>
+          </div>
+
+          <!-- ROW 4 -->
+          <!-- 13. Free Kick (#059669) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Free Kick" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Free Kick</span>
+            </div>
+          </div>
+
+          <!-- 14. Kick-off (#059669) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <button type="button" aria-label="Remove Kick-off" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Kick-off</span>
+            </div>
+          </div>
+
+          <!-- 15. Power Play (5v4) (2-TAP, #7C3AED) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-gk-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-dot-violet" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="rounded-full px-1.5 py-0.5 bg-cat-gk-bg text-cat-gk-fg font-badge text-badge-xs">2-TAP</span>
+                <button type="button" aria-label="Remove Power Play (5v4)" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                  <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Power Play (5v4)</span>
+            </div>
+          </div>
+
+          <!-- 16. Def. Power Play (4v5) (2-TAP, #7C3AED) -->
+          <div class="active-card relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-gk-bevel p-gutter-sm flex flex-col justify-between min-h-[96px] cursor-grab" style="border-width: 1.5px; border-bottom-width: 4px;">
+            <span class="absolute inset-y-0 left-0 bg-dot-violet" style="width: 4px;" aria-hidden="true"></span>
+            <div class="flex items-center justify-between gap-gutter-xs pl-1.5">
+              <span class="material-symbols-rounded text-label-md text-on-surface-subtle" aria-hidden="true">drag_indicator</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="rounded-full px-1.5 py-0.5 bg-cat-gk-bg text-cat-gk-fg font-badge text-badge-xs">2-TAP</span>
+                <button type="button" aria-label="Remove Def. Power Play (4v5)" class="remove-card-btn inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-subtle hover:text-danger hover:bg-danger-surface cursor-pointer">
+                  <span class="material-symbols-rounded text-label-md" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center text-center px-1.5 py-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-balance">Def. Power Play (4v5)</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Subtle Empty Dashed Electric Blue Drop Slot Cue -->
+        <div class="rounded-md border-2 border-dashed border-primary bg-selected-surface py-2.5 px-gutter-lg flex items-center justify-center gap-gutter-sm text-primary-lip">
+          <span class="material-symbols-rounded text-team-name" aria-hidden="true">add_circle</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">+ Drop Here to Append Tag</span>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- 3. Pinned Bottom Action Bar (slim ~68dp, #FFFFFF, 1px top border #E2E8F0) -->
+    <footer class="sticky bottom-0 z-20 bg-surface border-t border-card-border">
+      <div class="max-w-7xl mx-auto px-page-x min-h-[68px] py-2.5 flex flex-wrap items-center justify-between gap-gutter-md">
+
+        <!-- Left: Active Counter Pill + 6 Tiny Category Dots -->
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center rounded-full px-3.5 py-1.5 bg-selected-pill text-primary-lip tabular-nums">
+            <span id="active-count-label" data-design-text-token="label-md" class="font-label text-label-md">Active: 16 Buttons</span>
+          </span>
+          <div class="flex items-center gap-gutter-sm" aria-label="Equipped categories">
+            <span class="w-2.5 h-2.5 rounded-full bg-dot-amber" aria-hidden="true"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-on-surface-muted" aria-hidden="true"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-status-linked-accent" aria-hidden="true"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-dot-rose" aria-hidden="true"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-dot-violet" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <!-- Right: 3 Tactile Action Buttons -->
+        <div class="flex items-center gap-gutter-md">
+          <button
+            type="button"
+            id="reset-default-btn"
+            class="inline-flex items-center justify-center rounded-md px-4 py-2 bg-surface text-on-surface border border-card-bevel border-b-secondary-bevel active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 3px;"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md">Reset to Default (16)</span>
+          </button>
+
+          <button
+            type="button"
+            id="clear-all-btn"
+            class="inline-flex items-center justify-center rounded-md px-4 py-2 bg-surface text-cat-fouls-bevel border border-cat-fouls-border border-b-cat-fouls-lip active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 3px;"
+          >
+            <span data-design-text-token="label-md" class="font-label text-label-md">Clear All</span>
+          </button>
+
+          <button
+            data-component-id="button-with-icon"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            id="save-layout-btn"
+            class="inline-flex items-center justify-center gap-gutter-sm rounded-md px-5 py-2 bg-primary text-on-primary border-b-4 border-primary-lip active:translate-y-0.5 active:border-b-2 transition-transform duration-tactile-press cursor-pointer"
+          >
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">check</span>
+            <span data-design-text-token="cta-label" class="font-label text-cta-label">Save Layout</span>
+          </button>
+        </div>
+
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var filterChips = document.querySelectorAll('.bank-filter-chip');
+      var categories = document.querySelectorAll('.bank-category');
+
+      filterChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var selected = chip.getAttribute('data-bank-filter');
+          filterChips.forEach(function (c) {
+            var isActive = c.getAttribute('data-bank-filter') === selected;
+            c.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            if (isActive) {
+              c.className = 'bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-hud text-on-hud border border-hud cursor-pointer';
+            } else {
+              c.className = 'bank-filter-chip shrink-0 rounded-full px-3 py-1 bg-surface text-on-surface-muted border border-card-border hover:text-on-surface cursor-pointer';
+            }
+          });
+          categories.forEach(function (cat) {
+            if (selected === 'all' || cat.getAttribute('data-category') === selected) {
+              cat.removeAttribute('hidden');
+            } else {
+              cat.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

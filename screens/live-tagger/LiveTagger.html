@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRIDMATCH — Live Tagger (Match Console)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-screen flex flex-col bg-canvas overflow-x-hidden">
+
+    <!-- Subtle Geometric Futsal Court-Line & Tactical Grid Background (4% opacity) -->
+    <svg
+      class="pointer-events-none fixed inset-0 w-full h-full z-0 opacity-[0.04]"
+      xmlns="http://www.w3.org/2000/svg"
+      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 1280 800"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id="tactical-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0F172A" stroke-width="1" />
+        </pattern>
+      </defs>
+      <rect width="1280" height="800" fill="url(#tactical-grid)" />
+      <rect x="64" y="96" width="1152" height="640" rx="8" fill="none" stroke="#0F172A" stroke-width="3" />
+      <line x1="640" y1="96" x2="640" y2="736" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="96" fill="none" stroke="#0F172A" stroke-width="3" />
+      <circle cx="640" cy="416" r="6" fill="#0F172A" />
+      <path d="M 64 256 A 160 160 0 0 1 64 576" fill="none" stroke="#0F172A" stroke-width="3" />
+      <path d="M 1216 256 A 160 160 0 0 0 1216 576" fill="none" stroke="#0F172A" stroke-width="3" />
+    </svg>
+
+    <!-- 1. Top HUD Scoreboard Strip (#0F172A, compact ~64dp, single horizontal row) -->
+    <header class="sticky top-0 z-20 bg-hud text-on-hud border-b-4 border-hud-border">
+      <div class="w-full max-w-[1440px] mx-auto px-gutter-lg min-h-[64px] py-2 flex items-center justify-between gap-gutter-md">
+
+        <!-- Far Left: Back Arrow + Compact Team Scoreboard -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <button
+            data-component-id="button-icon"
+            data-component-type="button"
+            data-component-variant="icon"
+            type="button"
+            aria-label="Back to Match List"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-hud-surface border border-hud-border border-b-2 text-on-hud hover:bg-hud-border active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer shrink-0"
+          >
+            <span class="material-symbols-rounded text-section-title" aria-hidden="true">arrow_back</span>
+          </button>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-home-team">Garuda</span>
+            <button
+              type="button"
+              aria-label="Adjust Garuda score"
+              class="inline-flex items-center justify-center min-w-10 h-10 px-2 rounded-sm bg-hud-surface border border-hud-border text-on-hud tabular-nums cursor-pointer"
+            >
+              <span data-design-text-token="score-hud" class="font-score text-score-hud">2</span>
+            </button>
+            <span data-design-text-token="team-name" class="font-team text-team-name text-on-hud-surface">-</span>
+            <button
+              type="button"
+              aria-label="Adjust UNHAS score"
+              class="inline-flex items-center justify-center min-w-10 h-10 px-2 rounded-sm bg-hud-surface border border-hud-border text-on-hud tabular-nums cursor-pointer"
+            >
+              <span data-design-text-token="score-hud" class="font-score text-score-hud">1</span>
+            </button>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-opponent-team">UNHAS</span>
+          </div>
+        </div>
+
+        <!-- Center: Tactile Match Clock Capsule -->
+        <div class="flex items-center gap-gutter-sm bg-hud-surface border border-hud-border rounded-full px-2.5 py-1 shrink-0">
+          <!-- Half Switcher Pills -->
+          <div class="flex items-center gap-1" role="group" aria-label="Match half">
+            <button type="button" aria-pressed="true" class="rounded-full px-2.5 py-1 bg-primary text-on-primary cursor-pointer">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">1H</span>
+            </button>
+            <button type="button" aria-pressed="false" class="rounded-full px-2.5 py-1 text-on-hud-surface hover:text-on-hud cursor-pointer">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">2H</span>
+            </button>
+          </div>
+
+          <!-- Live Running Clock -->
+          <span data-design-text-token="section-title" class="font-score text-section-title text-on-hud px-1.5 tabular-nums">12:14</span>
+
+          <!-- Clock Action Button: Pause (Running Amber) -->
+          <button
+            type="button"
+            id="clock-toggle-btn"
+            class="inline-flex items-center gap-1 rounded-full px-3 py-1 bg-dot-amber text-hud border-b-2 border-b-cat-scoring-bevel active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-bottom-width: 3px;"
+          >
+            <span class="material-symbols-rounded icon-filled text-label-md" aria-hidden="true">pause</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Pause</span>
+          </button>
+        </div>
+
+        <!-- Right-Center: Team Selector Toggle -->
+        <div class="flex items-center bg-hud-surface border border-hud-border rounded-full p-1 shrink-0" role="group" aria-label="Active team to tag">
+          <button
+            type="button"
+            data-team="home"
+            aria-pressed="true"
+            class="team-toggle-btn rounded-full px-3.5 py-1 bg-home-team text-hud cursor-pointer transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">HOME</span>
+          </button>
+          <button
+            type="button"
+            data-team="opponent"
+            aria-pressed="false"
+            class="team-toggle-btn rounded-full px-3.5 py-1 text-on-hud-surface hover:text-on-hud cursor-pointer transition-colors duration-state-change"
+          >
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">OPPONENT</span>
+          </button>
+        </div>
+
+        <!-- Far Right: Undo + Halftime Review -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-md px-3 py-1.5 bg-surface text-on-surface-container border border-card-bevel border-b-secondary-bevel active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 3px;"
+          >
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">undo</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Undo</span>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 bg-dot-amber text-hud border-b-cat-scoring-bevel active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-bottom-width: 3px;"
+          >
+            <span class="material-symbols-rounded text-team-name" aria-hidden="true">space_dashboard</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Halftime Review</span>
+          </button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- 2. Main Split Workspace -->
+    <main class="relative z-10 flex-1 w-full max-w-[1440px] mx-auto p-gutter-lg flex gap-gutter-lg items-stretch">
+
+      <!-- LEFT / MAIN ZONE (~75% width): Video Bar + 4x4 Active Board Grid -->
+      <div class="relative flex-1 min-w-0 flex flex-col gap-gutter-md">
+
+        <!-- A. Slim Collapsible Post-Match Video Bar (~46dp, #0F172A) -->
+        <section
+          aria-label="Post-Match Video Controls"
+          class="bg-hud text-on-hud rounded-md border border-hud-border px-gutter-lg min-h-12 py-1.5 flex items-center justify-between gap-gutter-lg"
+        >
+          <div class="flex items-center gap-gutter-md flex-1 min-w-0">
+            <div class="flex items-center gap-gutter-sm shrink-0">
+              <span class="material-symbols-rounded text-team-name text-home-team" aria-hidden="true">videocam</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-hud">Post-Match</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-hud-surface tabular-nums shrink-0">12:14 / 20:00</span>
+            <!-- Minimal Horizontal Progress Line -->
+            <div class="flex-1 h-1.5 rounded-full bg-hud-surface overflow-hidden min-w-[80px]" role="progressbar" aria-valuenow="61" aria-valuemin="0" aria-valuemax="100">
+              <div class="h-full bg-primary rounded-full" style="width: 61%;"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <button type="button" aria-label="Rewind 5 seconds" class="inline-flex items-center justify-center rounded-sm px-2 py-1 bg-hud-surface text-on-hud-surface hover:text-on-hud cursor-pointer">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">-5s</span>
+            </button>
+            <button type="button" aria-label="Play video" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary cursor-pointer">
+              <span class="material-symbols-rounded icon-filled text-team-name" aria-hidden="true">play_arrow</span>
+            </button>
+            <button type="button" aria-label="Forward 5 seconds" class="inline-flex items-center justify-center rounded-sm px-2 py-1 bg-hud-surface text-on-hud-surface hover:text-on-hud cursor-pointer">
+              <span data-design-text-token="badge-xs" class="font-badge text-badge-xs tabular-nums">+5s</span>
+            </button>
+            <button type="button" aria-label="Expand video player" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-on-hud-surface hover:text-on-hud cursor-pointer">
+              <span class="material-symbols-rounded text-section-title" aria-hidden="true">keyboard_arrow_down</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- B. Active Board Grid (4 cols x 4 rows = 16 tactile buttons) -->
+        <section aria-label="Tactical tagging buttons" class="flex-1 grid grid-cols-4 grid-rows-4 gap-gutter-md items-stretch">
+
+          <!-- ROW 1 -->
+          <!-- 1. Attack (ACTIVE 2-TAP RUNNING STATE) -->
+          <button
+            type="button"
+            aria-pressed="true"
+            class="tag-btn relative overflow-hidden bg-selected-pill rounded-md border-2 border-primary border-b-primary-lip px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5 flex items-center justify-end pl-1">
+              <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 bg-danger-surface text-cat-fouls-bevel tabular-nums">
+                <span class="w-1.5 h-1.5 rounded-full bg-danger" aria-hidden="true"></span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs">REC · 00:08</span>
+              </span>
+            </div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-primary-lip">Attack</span>
+            </div>
+          </button>
+
+          <!-- 2. Defense (2-TAP) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-on-surface-container px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-on-surface-muted" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5 flex items-center justify-end pl-1">
+              <span class="rounded-full px-2 py-0.5 bg-status-unlinked-bg text-on-surface-container font-badge text-badge-xs">2-TAP</span>
+            </div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Defense</span>
+            </div>
+          </button>
+
+          <!-- 3. Attack to Defense -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-on-surface-container px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-on-surface-muted" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface text-balance">Attack to Defense</span>
+            </div>
+          </button>
+
+          <!-- 4. Defense to Attack -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface text-balance">Defense to Attack</span>
+            </div>
+          </button>
+
+          <!-- ROW 2 -->
+          <!-- 5. Goal (#F59E0B) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-scoring-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-amber" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Goal</span>
+            </div>
+          </button>
+
+          <!-- 6. Shot - Saved (#2563EB) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface text-balance">Shot - Saved</span>
+            </div>
+          </button>
+
+          <!-- 7. Shot - Blocked (#2563EB) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface text-balance">Shot - Blocked</span>
+            </div>
+          </button>
+
+          <!-- 8. Shot - Off Target (#2563EB) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-primary-lip px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface text-balance">Shot - Off Target</span>
+            </div>
+          </button>
+
+          <!-- ROW 3 -->
+          <!-- 9. Turnover (#E11D48) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-fouls-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-rose" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Turnover</span>
+            </div>
+          </button>
+
+          <!-- 10. Foul (#E11D48) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-fouls-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-rose" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Foul</span>
+            </div>
+          </button>
+
+          <!-- 11. Kick-in (#059669) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Kick-in</span>
+            </div>
+          </button>
+
+          <!-- 12. Corner Kick (#059669) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Corner Kick</span>
+            </div>
+          </button>
+
+          <!-- ROW 4 -->
+          <!-- 13. Free Kick (#059669) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Free Kick</span>
+            </div>
+          </button>
+
+          <!-- 14. Kick-off (#059669) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-restarts-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5" aria-hidden="true"></div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface">Kick-off</span>
+            </div>
+          </button>
+
+          <!-- 15. Power Play (5v4) (2-TAP, #7C3AED) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-gk-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-violet" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5 flex items-center justify-end pl-1">
+              <span class="rounded-full px-2 py-0.5 bg-cat-gk-bg text-cat-gk-fg font-badge text-badge-xs">2-TAP</span>
+            </div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface text-balance">Power Play (5v4)</span>
+            </div>
+          </button>
+
+          <!-- 16. Def. Power Play (4v5) (2-TAP, #7C3AED) -->
+          <button
+            type="button"
+            class="tag-btn relative overflow-hidden bg-surface rounded-md border border-card-border border-b-cat-gk-bevel px-gutter-md py-2 flex flex-col justify-between min-h-[76px] active:translate-y-0.5 transition-transform duration-tactile-press cursor-pointer"
+            style="border-width: 1.5px; border-bottom-width: 4px;"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-violet" style="width: 4px;" aria-hidden="true"></span>
+            <div class="w-full h-5 flex items-center justify-end pl-1">
+              <span class="rounded-full px-2 py-0.5 bg-cat-gk-bg text-cat-gk-fg font-badge text-badge-xs">2-TAP</span>
+            </div>
+            <div class="w-full flex-1 flex items-center justify-center text-center px-1 pb-1">
+              <span data-design-text-token="cta-label" class="font-team text-cta-label text-on-surface text-balance">Def. Power Play (4v5)</span>
+            </div>
+          </button>
+
+        </section>
+
+        <!-- Micro Feedback Toast (non-blocking pill) -->
+        <div
+          role="status"
+          class="pointer-events-none self-center inline-flex items-center gap-gutter-sm rounded-full px-4 py-1.5 bg-hud text-on-hud border border-hud-border tabular-nums"
+        >
+          <span class="material-symbols-rounded icon-filled text-team-name text-offline-dot" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Saved · 12:14 · Goal</span>
+        </div>
+
+      </div>
+
+      <!-- RIGHT PANEL (~24-26% width): Event Log -->
+      <aside
+        aria-labelledby="event-log-heading"
+        class="w-[270px] lg:w-[300px] shrink-0 bg-surface rounded-lg border border-card-border border-b-4 border-b-card-bevel p-gutter-lg flex flex-col gap-gutter-md"
+        style="border-width: 1.5px; border-bottom-width: 4px;"
+      >
+        <!-- Header Row -->
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="event-log-heading" data-design-text-token="section-title" class="font-title text-section-title text-on-surface">Event Log</h2>
+          <span class="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 bg-hud text-on-hud tabular-nums">
+            <span data-design-text-token="label-sm" class="font-badge text-label-sm">5</span>
+          </span>
+        </header>
+
+        <!-- Vertical List of Tappable Event Rows (Newest at Top) -->
+        <div class="flex flex-col gap-gutter-sm flex-1">
+
+          <!-- Row 1: 12:14 · Goal · HOME (Filled Gold Star) -->
+          <button
+            type="button"
+            class="relative overflow-hidden w-full text-left bg-surface rounded-md border border-card-border p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-primary transition-colors duration-state-change cursor-pointer"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-amber" style="width: 3px;" aria-hidden="true"></span>
+            <div class="flex flex-col gap-gutter-xs pl-1.5 min-w-0">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">12:14</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs text-primary-lip">HOME</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-team text-label-md text-on-surface truncate">Goal</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <span class="material-symbols-rounded icon-filled text-team-name text-dot-amber" aria-label="Starred">star</span>
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-hidden="true">play_circle</span>
+            </div>
+          </button>
+
+          <!-- Row 2: 11:42 · Shot - Saved · HOME -->
+          <button
+            type="button"
+            class="relative overflow-hidden w-full text-left bg-surface rounded-md border border-card-border p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-primary transition-colors duration-state-change cursor-pointer"
+          >
+            <span class="absolute inset-y-0 left-0 bg-primary" style="width: 3px;" aria-hidden="true"></span>
+            <div class="flex flex-col gap-gutter-xs pl-1.5 min-w-0">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">11:42</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs text-primary-lip">HOME</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-team text-label-md text-on-surface truncate">Shot - Saved</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-label="Not starred">star</span>
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-hidden="true">play_circle</span>
+            </div>
+          </button>
+
+          <!-- Row 3: 10:55 · Turnover · OPPONENT (Filled Gold Star) -->
+          <button
+            type="button"
+            class="relative overflow-hidden w-full text-left bg-surface rounded-md border border-card-border p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-primary transition-colors duration-state-change cursor-pointer"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-rose" style="width: 3px;" aria-hidden="true"></span>
+            <div class="flex flex-col gap-gutter-xs pl-1.5 min-w-0">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">10:55</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs text-cat-fouls-bevel">OPPONENT</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-team text-label-md text-on-surface truncate">Turnover</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <span class="material-symbols-rounded icon-filled text-team-name text-dot-amber" aria-label="Starred">star</span>
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-hidden="true">play_circle</span>
+            </div>
+          </button>
+
+          <!-- Row 4: 09:30 · Foul · OPPONENT -->
+          <button
+            type="button"
+            class="relative overflow-hidden w-full text-left bg-surface rounded-md border border-card-border p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-primary transition-colors duration-state-change cursor-pointer"
+          >
+            <span class="absolute inset-y-0 left-0 bg-dot-rose" style="width: 3px;" aria-hidden="true"></span>
+            <div class="flex flex-col gap-gutter-xs pl-1.5 min-w-0">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">09:30</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs text-cat-fouls-bevel">OPPONENT</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-team text-label-md text-on-surface truncate">Foul</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-label="Not starred">star</span>
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-hidden="true">play_circle</span>
+            </div>
+          </button>
+
+          <!-- Row 5: 08:12 · Corner Kick · HOME -->
+          <button
+            type="button"
+            class="relative overflow-hidden w-full text-left bg-surface rounded-md border border-card-border p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-primary transition-colors duration-state-change cursor-pointer"
+          >
+            <span class="absolute inset-y-0 left-0 bg-status-linked-accent" style="width: 3px;" aria-hidden="true"></span>
+            <div class="flex flex-col gap-gutter-xs pl-1.5 min-w-0">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-subtle tabular-nums">08:12</span>
+                <span data-design-text-token="badge-xs" class="font-badge text-badge-xs text-primary-lip">HOME</span>
+              </div>
+              <span data-design-text-token="label-md" class="font-team text-label-md text-on-surface truncate">Corner Kick</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-label="Not starred">star</span>
+              <span class="material-symbols-rounded text-team-name text-on-surface-subtle" aria-hidden="true">play_circle</span>
+            </div>
+          </button>
+
+        </div>
+      </aside>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var teamBtns = document.querySelectorAll('.team-toggle-btn');
+      teamBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var selected = btn.getAttribute('data-team');
+          teamBtns.forEach(function (b) {
+            var isActive = b.getAttribute('data-team') === selected;
+            b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            if (isActive) {
+              b.className = selected === 'home'
+                ? 'team-toggle-btn rounded-full px-3.5 py-1 bg-home-team text-hud cursor-pointer transition-colors duration-state-change'
+                : 'team-toggle-btn rounded-full px-3.5 py-1 bg-opponent-team text-hud cursor-pointer transition-colors duration-state-change';
+            } else {
+              b.className = 'team-toggle-btn rounded-full px-3.5 py-1 text-on-hud-surface hover:text-on-hud cursor-pointer transition-colors duration-state-change';
+            }
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
